@@ -237,4 +237,3 @@ class ProjectAllocationAvailabilityWizardLine(models.TransientModel):
         column2="project_id",
         string="Allocated On",
     )
-
