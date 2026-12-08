@@ -12,6 +12,17 @@ from odoo.tools.misc import format_date
 # Absence labels, by precedence when several kinds touch the same shift
 ABSENCE_PRECEDENCE = ("public_holiday", "leave", "pending_leave")
 
+# Availability of an employee on a shift, from the most to the least available
+AVAILABILITY_STATUS = [
+    ("available", "Available"),
+    ("partial", "Partially Available"),
+    ("allocated", "Allocated"),
+    ("absent", "Absent"),
+]
+STATUS_ORDER = {
+    status: index for index, (status, _label) in enumerate(AVAILABILITY_STATUS)
+}
+
 
 def _to_naive_utc(value):
     return value.astimezone(pytz.utc).replace(tzinfo=None)
@@ -136,12 +147,23 @@ class HrEmployee(models.Model):
             date_from + timedelta(days=offset)
             for offset in range((date_to - date_from).days + 1)
         ]
+        work_items = employees._get_allocation_work_items(
+            date_from, date_to, days, shifts
+        )
+        absences, allocations_per_employee = employees._get_absences_and_allocations(
+            work_items
+        )
+        return employees._classify_allocation_shifts(
+            work_items, absences, allocations_per_employee, days
+        )
 
-        # 1. Shift intervals of each employee: one schedule query per
-        # (calendar, timezone), fixed shifts need no query.
+    def _get_allocation_work_items(self, date_from, date_to, days, shifts):
+        """Return {employee id: [(day, shift, start, end, hours)]}: the shift
+        intervals of each employee, with one schedule query per (calendar,
+        timezone). Fixed shifts need no query."""
         calendar_intervals = {}
         work_items = {}
-        for employee in employees:
+        for employee in self:
             calendar = employee._get_allocation_calendar()
             tz_name = employee._get_allocation_tz()
             key = (calendar.id, tz_name)
@@ -165,17 +187,21 @@ class HrEmployee(models.Model):
                     items.append((day, shift, start, end, hours))
             work_items[employee.id] = items
 
-        # 2. Absences and allocations: one batch each, over the real span of
-        # the shifts (an overnight shift may end on the next day).
+        return work_items
+
+    def _get_absences_and_allocations(self, work_items):
+        """Return (absences, allocations per employee id) for the shifts in
+        ``work_items``, in one batch each. The span is the real one of the
+        shifts, since an overnight shift may end on the next day."""
         all_items = [item for items in work_items.values() for item in items]
         absences, allocations_per_employee = {}, defaultdict(list)
         if all_items:
             span_start = min(item[2] for item in all_items)
             span_end = max(item[3] for item in all_items)
-            absences = employees._get_absence_intervals(span_start, span_end)
+            absences = self._get_absence_intervals(span_start, span_end)
             allocations = self.env["project.task.allocation"].search(
                 [
-                    ("employee_id", "in", employees.ids),
+                    ("employee_id", "in", self.ids),
                     ("date_start", "<", span_end),
                     ("date_end", ">", span_start),
                 ]
@@ -183,7 +209,14 @@ class HrEmployee(models.Model):
             for allocation in allocations:
                 allocations_per_employee[allocation.employee_id.id].append(allocation)
 
-        # 3. Classify each shift: absent, then allocated, then free.
+        return absences, allocations_per_employee
+
+    def _classify_allocation_shifts(
+        self, work_items, absences, allocations_per_employee, days
+    ):
+        """Classify each shift of each employee as absent, allocated or free,
+        and return the availability described in
+        ``_get_allocation_availability``."""
         absence_names = {
             "public_holiday": _("Public holiday"),
             "leave": _("Time off"),
@@ -191,7 +224,7 @@ class HrEmployee(models.Model):
         }
         several_days = len(days) > 1
         result = {}
-        for employee in employees:
+        for employee in self:
             info = {
                 "work_shifts": [],
                 "allocated_shifts": [],

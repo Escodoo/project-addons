@@ -5,7 +5,8 @@ from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools.misc import format_date
 
-from .task_allocation_wizard import AVAILABILITY_STATUS, STATUS_ORDER
+from ..models.hr_employee import AVAILABILITY_STATUS, STATUS_ORDER
+from .allocation_wizard_mixin import sort_and_sequence
 
 
 class ProjectTaskAllocationSubstituteWizard(models.TransientModel):
@@ -120,8 +121,7 @@ class ProjectTaskAllocationSubstituteWizard(models.TransientModel):
                     },
                 )
             )
-        rows.sort(key=lambda row: row[0])
-        return [dict(vals, sequence=index) for index, (_key, vals) in enumerate(rows)]
+        return sort_and_sequence(rows)
 
     def _reopen(self):
         return {

@@ -5,15 +5,8 @@ from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools.misc import format_date
 
-AVAILABILITY_STATUS = [
-    ("available", "Available"),
-    ("partial", "Partially Available"),
-    ("allocated", "Allocated"),
-    ("absent", "Absent"),
-]
-STATUS_ORDER = {
-    status: index for index, (status, _label) in enumerate(AVAILABILITY_STATUS)
-}
+from ..models.hr_employee import AVAILABILITY_STATUS, STATUS_ORDER
+from .allocation_wizard_mixin import sort_and_sequence
 
 
 # Fields that change the employees and the lines shown in the wizard
@@ -30,6 +23,7 @@ LINE_INPUT_FIELDS = (
 
 class ProjectTaskAllocationWizard(models.TransientModel):
     _name = "project.task.allocation.wizard"
+    _inherit = ["project.allocation.wizard.mixin"]
     _description = "Allocate Team"
 
     def _get_context_task(self):
@@ -98,28 +92,11 @@ class ProjectTaskAllocationWizard(models.TransientModel):
         string="Selected Employees",
     )
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        wizards = super().create(vals_list)
-        wizards._rebuild_line_ids()
-        return wizards
-
-    def write(self, vals):
-        res = super().write(vals)
-        if set(LINE_INPUT_FIELDS) & set(vals):
-            self._rebuild_line_ids()
-        return res
+    _line_input_fields = LINE_INPUT_FIELDS
 
     @api.onchange(*LINE_INPUT_FIELDS)
     def _onchange_line_inputs(self):
-        if self._get_line_key() != self.line_key:
-            self._rebuild_line_ids()
-
-    @api.onchange("line_ids")
-    def _onchange_selected_employees(self):
-        self.selected_employee_ids = [
-            Command.set(self.line_ids.filtered("selected").employee_id.ids)
-        ]
+        self._onchange_line_inputs_common()
 
     def _get_line_key(self):
         return "|".join(
@@ -140,28 +117,23 @@ class ProjectTaskAllocationWizard(models.TransientModel):
         for wizard in self:
             wizard.company_id = wizard.task_id.company_id or self.env.company
 
-    def _rebuild_line_ids(self):
-        for wizard in self:
-            wizard.line_key = wizard._get_line_key()
-            commands = [Command.clear()]
-            selected_ids = []
-            if (
-                wizard.task_id
-                and wizard.shift_ids
-                and wizard.date_from
-                and wizard.date_to
-                and wizard.date_from <= wizard.date_to
-            ):
-                rows = wizard._prepare_line_vals()
-                commands += [Command.create(vals) for vals in rows]
-                # Already allocated on this task are kept as they are, not re-allocated
-                selected_ids = [
-                    vals["employee_id"]
-                    for vals in rows
-                    if vals["selected"] and not vals["already_allocated"]
-                ]
-            wizard.line_ids = commands
-            wizard.selected_employee_ids = [Command.set(selected_ids)]
+    def _can_build_lines(self):
+        return bool(
+            self.task_id
+            and self.shift_ids
+            and self.date_from
+            and self.date_to
+            and self.date_from <= self.date_to
+        )
+
+    def _sync_selected_employees(self, rows):
+        # Already allocated on this task are kept as they are, not re-allocated
+        selected_ids = [
+            vals["employee_id"]
+            for vals in rows
+            if vals["selected"] and not vals["already_allocated"]
+        ]
+        self.selected_employee_ids = [Command.set(selected_ids)]
 
     def _get_candidate_employees(self):
         domain = [
@@ -224,8 +196,7 @@ class ProjectTaskAllocationWizard(models.TransientModel):
                     },
                 )
             )
-        rows.sort(key=lambda row: row[0])
-        return [dict(vals, sequence=index) for index, (_key, vals) in enumerate(rows)]
+        return sort_and_sequence(rows)
 
     def _prepare_allocation_vals(self, employees):
         """Return (allocation values, conflict descriptions) for one allocation
