@@ -5,7 +5,8 @@ from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools.misc import format_date
 
-from .task_allocation_wizard import AVAILABILITY_STATUS, STATUS_ORDER
+from ..models.hr_employee import AVAILABILITY_STATUS, STATUS_ORDER
+from .allocation_wizard_mixin import sort_and_sequence
 
 # Up to a week the weekday is enough to identify a day
 WEEKDAY_ONLY_MAX_DAYS = 7
@@ -22,6 +23,7 @@ LINE_INPUT_FIELDS = (
 
 class ProjectAllocationAvailabilityWizard(models.TransientModel):
     _name = "project.allocation.availability.wizard"
+    _inherit = ["project.allocation.wizard.mixin"]
     _description = "Available in Period"
 
     def _default_shift_ids(self):
@@ -66,29 +68,11 @@ class ProjectAllocationAvailabilityWizard(models.TransientModel):
         string="Selected Employees",
     )
 
-    @api.onchange("line_ids")
-    def _onchange_selected_employees(self):
-        self.selected_employee_ids = [
-            Command.set(self.line_ids.filtered("selected").employee_id.ids)
-        ]
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        wizards = super().create(vals_list)
-        wizards._rebuild_line_ids()
-        return wizards
-
-    def write(self, vals):
-        res = super().write(vals)
-        if set(LINE_INPUT_FIELDS) & set(vals):
-            self._rebuild_line_ids()
-        return res
+    _line_input_fields = LINE_INPUT_FIELDS
 
     @api.onchange(*LINE_INPUT_FIELDS)
     def _onchange_line_inputs(self):
-        # Rebuild only when the inputs changed, so a selection toggle is kept.
-        if self._get_line_key() != self.line_key:
-            self._rebuild_line_ids()
+        self._onchange_line_inputs_common()
 
     def _get_line_key(self):
         return "|".join(
@@ -101,20 +85,13 @@ class ProjectAllocationAvailabilityWizard(models.TransientModel):
             ]
         )
 
-    def _rebuild_line_ids(self):
-        for wizard in self:
-            wizard.line_key = wizard._get_line_key()
-            commands = [Command.clear()]
-            if (
-                wizard.shift_ids
-                and wizard.date_from
-                and wizard.date_to
-                and wizard.date_from <= wizard.date_to
-            ):
-                commands += [
-                    Command.create(vals) for vals in wizard._prepare_line_vals()
-                ]
-            wizard.line_ids = commands
+    def _can_build_lines(self):
+        return bool(
+            self.shift_ids
+            and self.date_from
+            and self.date_to
+            and self.date_from <= self.date_to
+        )
 
     def action_allocate(self):
         """Open the team allocation wizard for the selected employees."""
@@ -185,8 +162,7 @@ class ProjectAllocationAvailabilityWizard(models.TransientModel):
                     },
                 )
             )
-        rows.sort(key=lambda row: row[0])
-        return [dict(vals, sequence=index) for index, (_key, vals) in enumerate(rows)]
+        return sort_and_sequence(rows)
 
     def action_open_timeline(self):
         self.ensure_one()

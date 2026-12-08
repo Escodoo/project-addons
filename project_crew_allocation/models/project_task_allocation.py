@@ -297,19 +297,26 @@ class ProjectTaskAllocation(models.Model):
             date_start = vals.pop("date_start", None)
             vals.pop("date_end", None)
             if date_start:
-                # Timeline drag: keep the shift, move to the day of the new start
-                for allocation in self:
-                    employee = (
-                        self.env["hr.employee"].browse(vals["employee_id"])
-                        if vals.get("employee_id")
-                        else allocation.employee_id
-                    )
-                    day = self._get_local_day(employee, date_start)
-                    allocation.write(dict(vals, allocation_date=day))
-                return True
+                return self._write_from_timeline_drag(vals, date_start)
             if not vals:
                 # Timeline resize: the shift sets the end, nothing to change
                 return True
+        return self._write_with_conflicts(vals)
+
+    def _write_from_timeline_drag(self, vals, date_start):
+        """Timeline drag: keep the shift, move to the day of the new start."""
+        for allocation in self:
+            employee = (
+                self.env["hr.employee"].browse(vals["employee_id"])
+                if vals.get("employee_id")
+                else allocation.employee_id
+            )
+            day = self._get_local_day(employee, date_start)
+            allocation.write(dict(vals, allocation_date=day))
+        return True
+
+    def _write_with_conflicts(self, vals):
+        """Write the values and refresh the conflicts they can change."""
         if not CONFLICT_FIELDS & set(vals):
             return super().write(vals)
         before = self._get_overlapping_union()

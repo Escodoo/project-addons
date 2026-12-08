@@ -58,11 +58,18 @@ class ProjectAllocationShift(models.Model):
 
     @api.constrains("source", "day_period", "hour_start", "hour_end")
     def _check_source_fields(self):
+        self._check_calendar_source()
+        self._check_fixed_source()
+
+    def _check_calendar_source(self):
         for shift in self:
             if shift.source == "calendar" and not shift.day_period:
                 raise ValidationError(
                     _("Shift %(shift)s needs a day period.", shift=shift.name)
                 )
+
+    def _check_fixed_source(self):
+        for shift in self:
             if shift.source != "fixed":
                 continue
             if not (0 <= shift.hour_start < 24 and 0 <= shift.hour_end <= 24):
