@@ -98,7 +98,6 @@ class ProjectTaskAllocation(models.Model):
         compute="_compute_conflict_allocation_ids",
     )
     warning_message = fields.Char(compute="_compute_warning_message")
-    color = fields.Integer()
     active = fields.Boolean(default=True)
 
     @api.depends("employee_id.name", "task_id.name")
