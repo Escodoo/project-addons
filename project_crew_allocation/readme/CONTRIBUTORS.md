@@ -1,2 +1,0 @@
-- [Escodoo](https://escodoo.com.br):
-  - Dener William
