@@ -29,10 +29,10 @@
                 >
                     The substitute is already allocated at that time:
                     <field
-                    name="substitute_conflict_ids"
-                    widget="many2many_tags"
-                    readonly="1"
-                />
+                        name="substitute_conflict_ids"
+                        widget="many2many_tags"
+                        readonly="1"
+                    />
                     <field name="release_mode" widget="radio" />
                 </div>
                 <separator string="Candidates" />

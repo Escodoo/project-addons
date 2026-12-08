@@ -1,8 +1,8 @@
 /** @odoo-module **/
 
-import { TimelineRenderer } from "@web_timeline/views/timeline/timeline_renderer.esm";
-import { user } from "@web/core/user";
-import { patch } from "@web/core/utils/patch";
+import {TimelineRenderer} from "@web_timeline/views/timeline/timeline_renderer.esm";
+import {user} from "@web/core/user";
+import {patch} from "@web/core/utils/patch";
 
 // O vis-timeline aplica o locale do moment.js de forma global. Sem uma opção
 // `locale` válida, o último idioma carregado na biblioteca (ucraniano, no
@@ -48,13 +48,13 @@ function minorLabel(rawDate, scale) {
         case "hour":
             return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
         case "weekday":
-            return `${intlPart(date, { weekday: "short" })} ${date.getDate()}`;
+            return `${intlPart(date, {weekday: "short"})} ${date.getDate()}`;
         case "day":
             return String(date.getDate());
         case "week":
             return String(isoWeek(date));
         case "month":
-            return intlPart(date, { month: "short" });
+            return intlPart(date, {month: "short"});
         case "year":
             return String(date.getFullYear());
         default:
@@ -65,16 +65,22 @@ function minorLabel(rawDate, scale) {
 // Rótulos maiores (linha de cima), no mesmo padrão do vis-timeline.
 function majorLabel(rawDate, scale) {
     const date = toJsDate(rawDate);
-    const monthLong = intlPart(date, { month: "long" });
+    const monthLong = intlPart(date, {month: "long"});
     const year = date.getFullYear();
     switch (scale) {
         case "millisecond":
-            return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+            return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(
+                date.getSeconds()
+            )}`;
         case "second":
-            return `${date.getDate()} ${monthLong} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+            return `${date.getDate()} ${monthLong} ${pad(date.getHours())}:${pad(
+                date.getMinutes()
+            )}`;
         case "minute":
         case "hour":
-            return `${intlPart(date, { weekday: "short" })} ${date.getDate()} ${monthLong}`;
+            return `${intlPart(date, {
+                weekday: "short",
+            })} ${date.getDate()} ${monthLong}`;
         case "weekday":
         case "day":
         case "week":
