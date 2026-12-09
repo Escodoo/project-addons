@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Escodoo
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo noupdate="1">
+    <record id="shift_morning" model="project.allocation.shift">
+        <field name="name">Morning</field>
+        <field name="sequence">10</field>
+        <field name="source">calendar</field>
+        <field name="day_period">morning</field>
+        <field name="in_full_day" eval="True" />
+    </record>
+
+    <record id="shift_afternoon" model="project.allocation.shift">
+        <field name="name">Afternoon</field>
+        <field name="sequence">20</field>
+        <field name="source">calendar</field>
+        <field name="day_period">afternoon</field>
+        <field name="in_full_day" eval="True" />
+    </record>
+</odoo>
