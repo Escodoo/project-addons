@@ -1,0 +1,79 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+#   * project_team_task_kanban
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. module: project_team_task_kanban
+#: model:ir.actions.act_window,name:project_team_task_kanban.action_view_team_tasks
+#: model:ir.ui.menu,name:project_team_task_kanban.menu_team_tasks
+msgid "Team Tasks"
+msgstr "Tarefas da Equipe"
+
+#. module: project_team_task_kanban
+#: model:ir.model.fields,field_description:project_team_task_kanban.field_project_task__team_period
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_search_team
+msgid "Team Period"
+msgstr "Período"
+
+#. module: project_team_task_kanban
+#: model:ir.model.fields,help:project_team_task_kanban.field_project_task__team_period
+msgid "Earliest personal stage of the task's assignees, in planning order."
+msgstr "Primeiro período pessoal dos responsáveis pela tarefa, na ordem do planejamento."
+
+#. module: project_team_task_kanban
+#: model:ir.model.fields.selection,name:project_team_task_kanban.selection__project_task__team_period__inbox
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_search_team
+msgid "Inbox"
+msgstr "Caixa de Entrada"
+
+#. module: project_team_task_kanban
+#: model:ir.model.fields.selection,name:project_team_task_kanban.selection__project_task__team_period__today
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_search_team
+msgid "Today"
+msgstr "Hoje"
+
+#. module: project_team_task_kanban
+#: model:ir.model.fields.selection,name:project_team_task_kanban.selection__project_task__team_period__week
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_search_team
+msgid "This Week"
+msgstr "Esta Semana"
+
+#. module: project_team_task_kanban
+#: model:ir.model.fields.selection,name:project_team_task_kanban.selection__project_task__team_period__month
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_search_team
+msgid "This Month"
+msgstr "Este Mês"
+
+#. module: project_team_task_kanban
+#: model:ir.model.fields.selection,name:project_team_task_kanban.selection__project_task__team_period__later
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_search_team
+msgid "Later"
+msgstr "Mais tarde"
+
+#. module: project_team_task_kanban
+#: model:ir.model.fields.selection,name:project_team_task_kanban.selection__project_task__team_period__done
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_search_team
+msgid "Done"
+msgstr "Concluído"
+
+#. module: project_team_task_kanban
+#: model:ir.model.fields.selection,name:project_team_task_kanban.selection__project_task__team_period__canceled
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_search_team
+msgid "Canceled"
+msgstr "Cancelado"
+
+#. module: project_team_task_kanban
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_kanban_team
+msgid "Assigned to"
+msgstr "Responsáveis"
+
+#. module: project_team_task_kanban
+#: model_terms:ir.ui.view,arch_db:project_team_task_kanban.view_task_kanban_team
+msgid "Unassigned"
+msgstr "Sem responsável"

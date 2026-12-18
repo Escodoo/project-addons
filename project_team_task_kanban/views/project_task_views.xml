@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_task_kanban_team" model="ir.ui.view">
+        <field name="name">project.task.kanban.team</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_kanban_inherit_my_task" />
+        <field name="mode">primary</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="default_group_by">team_period</attribute>
+                <attribute name="quick_create">false</attribute>
+                <attribute name="records_draggable">false</attribute>
+                <attribute name="groups_draggable">false</attribute>
+                <attribute name="group_create">false</attribute>
+                <attribute name="group_edit">false</attribute>
+                <attribute name="group_delete">false</attribute>
+                <attribute name="archivable">false</attribute>
+                <attribute name="sample">0</attribute>
+            </xpath>
+            <xpath expr="//div[hasclass('o_kanban_record_body')]" position="inside">
+                <div class="mt-1">
+                    <div class="text-muted">Assigned to</div>
+                    <div t-if="record.team_assignee_names.raw_value">
+                        <field name="team_assignee_names" />
+                    </div>
+                    <div t-else="" class="text-muted">Unassigned</div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_task_search_team" model="ir.ui.view">
+        <field name="name">project.task.search.team</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_search_form_extended" />
+        <field name="mode">primary</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <field name="display_project_id" position="after">
+                <field name="team_period" />
+            </field>
+            <field name="display_project_id" position="attributes">
+                <attribute name="name">project_id</attribute>
+            </field>
+            <filter name="personal_stage" position="attributes">
+                <attribute name="name">team_period_group</attribute>
+                <attribute name="string">Team Period</attribute>
+                <attribute name="context">{'group_by': 'team_period'}</attribute>
+            </filter>
+            <filter name="open_tasks" position="before">
+                <filter
+                    name="team_period_inbox"
+                    string="Inbox"
+                    domain="[('team_period', '=', 'inbox')]"
+                />
+                <filter
+                    name="team_period_today"
+                    string="Today"
+                    domain="[('team_period', '=', 'today')]"
+                />
+                <filter
+                    name="team_period_week"
+                    string="This Week"
+                    domain="[('team_period', '=', 'week')]"
+                />
+                <filter
+                    name="team_period_month"
+                    string="This Month"
+                    domain="[('team_period', '=', 'month')]"
+                />
+                <filter
+                    name="team_period_later"
+                    string="Later"
+                    domain="[('team_period', '=', 'later')]"
+                />
+                <filter
+                    name="team_period_done"
+                    string="Done"
+                    domain="[('team_period', '=', 'done')]"
+                />
+                <filter
+                    name="team_period_canceled"
+                    string="Canceled"
+                    domain="[('team_period', '=', 'canceled')]"
+                />
+                <separator />
+            </filter>
+        </field>
+    </record>
+
+    <record id="action_view_team_tasks" model="ir.actions.act_window">
+        <field name="name">Team Tasks</field>
+        <field name="res_model">project.task</field>
+        <field name="view_mode">kanban,tree,form,calendar,pivot,graph,activity</field>
+        <field name="search_view_id" ref="view_task_search_team" />
+        <field name="context">{'all_task': 1}</field>
+    </record>
+
+    <record id="action_view_team_tasks_kanban" model="ir.actions.act_window.view">
+        <field name="sequence" eval="10" />
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_task_kanban_team" />
+        <field name="act_window_id" ref="action_view_team_tasks" />
+    </record>
+
+    <menuitem
+        id="menu_team_tasks"
+        name="Team Tasks"
+        parent="project.menu_main_pm"
+        action="action_view_team_tasks"
+        sequence="3"
+        groups="project.group_project_manager"
+    />
+</odoo>
